@@ -45,21 +45,20 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "response.h"
 #include "version.h"
 
-bool safe_append(char *dst, const char *src, size_t *dstSize) {
-  size_t required = strlen(dst) + strlen(src) + 1;
+bool safe_append(char **dst, const char *src, size_t *dstSize) {
+  size_t required = strlen(*dst) + strlen(src) + 1;
   size_t result = 0;
 
   if (required > *dstSize) {
-    dst = realloc(dst, required);
+    *dst = realloc(*dst, required);
     if (dst == NULL) {
       return false;
     }
     *dstSize = required;
   }
 
-  result = strlcat(dst, src, *dstSize);
+  result = strlcat(*dst, src, *dstSize);
   if (result >= *dstSize) {
-    /* something went wrong with our math? */
     return false;
   }
 
@@ -81,14 +80,14 @@ char *construct_canonical_resource_path(const char *relPath) {
 
   /* add path separator if neeed */
   if (relPath[0] != '/') {
-    success = safe_append(currPath, "/", &pathSize);
+    success = safe_append(&currPath, "/", &pathSize);
     if (!success) {
       goto fail;
     }
   }
 
   /* append relative path */
-  success = safe_append(currPath, relPath, &pathSize);
+  success = safe_append(&currPath, relPath, &pathSize);
   if (!success) {
     goto fail;
   }
@@ -341,7 +340,7 @@ void construct_response(RequestDetails *rd, int sockfd) {
   if (!success) {
     goto fail;
   }
-  success = safe_append(response, buf, &responseSize);
+  success = safe_append(&response, buf, &responseSize);
   if (!success) {
     goto fail;
   }
@@ -351,7 +350,7 @@ void construct_response(RequestDetails *rd, int sockfd) {
   if (!success) {
     goto fail;
   }
-  success = safe_append(response, buf, &responseSize);
+  success = safe_append(&response, buf, &responseSize);
   if (!success) {
     goto fail;
   }
@@ -362,7 +361,7 @@ void construct_response(RequestDetails *rd, int sockfd) {
   if (!success) {
     goto fail;
   }
-  success = safe_append(response, buf, &responseSize);
+  success = safe_append(&response, buf, &responseSize);
   if (!success) {
     goto fail;
   }
@@ -372,7 +371,7 @@ void construct_response(RequestDetails *rd, int sockfd) {
   if (!success) {
     goto fail;
   }
-  success = safe_append(response, buf, &responseSize);
+  success = safe_append(&response, buf, &responseSize);
   if (!success) {
     goto fail;
   }
@@ -382,7 +381,7 @@ void construct_response(RequestDetails *rd, int sockfd) {
   if (!success) {
     goto fail;
   }
-  success = safe_append(response, buf, &responseSize);
+  success = safe_append(&response, buf, &responseSize);
   if (!success) {
     goto fail;
   }
@@ -390,7 +389,7 @@ void construct_response(RequestDetails *rd, int sockfd) {
   rd->contentLen = resourceStat.st_size;
 
   /* add empty line as separator/terminator */
-  success = safe_append(response, "\r\n", &responseSize);
+  success = safe_append(&response, "\r\n", &responseSize);
   if (!success) {
     goto fail;
   }
@@ -480,7 +479,7 @@ char *construct_error_response(ResponseStatus status) {
   if (!success) {
     goto fail;
   }
-  success = safe_append(response, buf, &responseSize);
+  success = safe_append(&response, buf, &responseSize);
   if (!success) {
     goto fail;
   }
@@ -490,13 +489,13 @@ char *construct_error_response(ResponseStatus status) {
   if (!success) {
     goto fail;
   }
-  success = safe_append(response, buf, &responseSize);
+  success = safe_append(&response, buf, &responseSize);
   if (!success) {
     goto fail;
   }
 
   /* append final blank line */
-  success = safe_append(response, "\r\n", &responseSize);
+  success = safe_append(&response, "\r\n", &responseSize);
   if (!success) {
     goto fail;
   }

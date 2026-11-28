@@ -1,4 +1,4 @@
-TEST_CFLAGS = -g3 -Wall -Werror -Wextra -Wformat=2 -Wjump-misses-init -Wlogical-op -Wshadow
+TEST_CFLAGS = -g3 -Wall -Werror -Wextra -Wformat=2 -Wjump-misses-init -Wlogical-op -Wshadow $(if $(USE_ASAN),-fsanitize=address,)
 
 # Overlay is needed to get some things like setprogname to work on Linux and 
 # avoids any header namespace changes (alternative is to manually add "bsd/" 

@@ -257,18 +257,26 @@ void accept_connection(int sockfd) {
 }
 
 void record_remote_ip(RequestDetails *rd, int sockfd) {
+  char servAddr[NI_MAXHOST];
   char servBuf[NI_MAXSERV];
   struct sockaddr raddr;
   socklen_t raddrlen;
-
-  rd->remoteIp = (char *)malloc(NI_MAXHOST);
-  if (rd->remoteIp == NULL) {
-    return;
-  }
+  int rval = 0;
 
   if (getsockname(sockfd, &raddr, &raddrlen) == 0) {
-    (void)getnameinfo(&raddr, raddrlen, rd->remoteIp, NI_MAXHOST, servBuf,
-                      sizeof(servBuf), NI_NUMERICHOST | NI_NUMERICSERV);
+    if (getnameinfo(&raddr, raddrlen, servAddr, sizeof(servAddr), servBuf,
+                    sizeof(servBuf), NI_NUMERICHOST | NI_NUMERICSERV) == 0) {
+      rd->remoteIp = (char *)malloc(NI_MAXHOST);
+      if (rd->remoteIp == NULL) {
+        return;
+      }
+
+      rval = snprintf(rd->remoteIp, NI_MAXHOST, "%s", servAddr);
+      if (rval < 0 || rval >= NI_MAXHOST) {
+        /* error so we just truncate IP addr */
+        rd->remoteIp[0] = '\0';
+      }
+    }
   }
 }
 
@@ -311,7 +319,7 @@ void process_request(int sockfd, struct sockaddr *client_addr) {
   while ((bytes = recvfrom(sockfd, buf, BUFSIZ - 2, MSG_DONTWAIT, client_addr,
                            &addrSize)) > 0) {
     buf[bytes] = '\0';
-    if (!safe_append(request, buf, &reqSize)) {
+    if (!safe_append(&request, buf, &reqSize)) {
       rd.status = responses[STATUS_SERVER_ERROR].statusCode;
       goto fail;
     }
@@ -349,15 +357,15 @@ void process_request(int sockfd, struct sockaddr *client_addr) {
     }
     /* their fault */
     status = STATUS_BAD_REQUEST;
-    send_error_response(STATUS_BAD_REQUEST, sockfd);
+    send_error_response(status, sockfd);
     rd.status = responses[status].statusCode;
     goto cleanup;
   }
 
   /* shortcut POST requests with potentially large bodies */
   if (rd.type == REQUEST_UNKNOWN) {
-    status = STATUS_BAD_REQUEST;
-    send_error_response(STATUS_NOT_IMPLEMENTED, sockfd);
+    status = STATUS_NOT_IMPLEMENTED;
+    send_error_response(status, sockfd);
     rd.status = responses[status].statusCode;
     goto cleanup;
   }

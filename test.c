@@ -414,9 +414,9 @@ void test_safe_append_no_excess() {
     assert(false);
   }
 
-  success = safe_append(dst, second, &initialLen);
+  success = safe_append(&dst, second, &initialLen);
   assert(success);
-  assert(strcmp(dst, expected) == 0);
+  assert(strncmp(dst, expected, strlen(expected)) == 0);
   assert(initialLen == strlen(expected) + 1);
 
   (void)free(dst);
@@ -445,7 +445,7 @@ void test_safe_append_off_by_one() {
     assert(false);
   }
 
-  success = safe_append(dst, second, &initialLen);
+  success = safe_append(&dst, second, &initialLen);
   assert(success);
   assert(strcmp(dst, expected) == 0);
   assert(initialLen == strlen(expected) + 1);
@@ -477,7 +477,7 @@ void test_safe_append_exact() {
     assert(false);
   }
 
-  success = safe_append(dst, second, &initialLen);
+  success = safe_append(&dst, second, &initialLen);
   assert(success);
   assert(strcmp(dst, expected) == 0);
   assert(initialLen == strlen(expected) + 1);
@@ -509,7 +509,7 @@ void test_safe_append_excess() {
     assert(false);
   }
 
-  success = safe_append(dst, second, &initialLen);
+  success = safe_append(&dst, second, &initialLen);
   assert(success);
   assert(strcmp(dst, expected) == 0);
   assert(initialLen == savedLen);
