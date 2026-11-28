@@ -90,9 +90,13 @@ void destroy_connections(OpenConnections *conn) {
 /* Helper function since we don't have constructors in C */
 void init_request_details(RequestDetails *rd) {
   rd->type = REQUEST_UNKNOWN;
+  rd->status = 0;
+  rd->contentLen = 0;
   rd->relPath = NULL;
-  rd->remoteIp = NULL;
   rd->imsCacheCheck = false;
+  (void)memset(&rd->imsCacheTime, 0, sizeof(rd->imsCacheTime));
+  (void)memset(&rd->requestTime, 0, sizeof(rd->requestTime));
+  rd->remoteIp = NULL;
 }
 
 /* Helper function since we don't have destructors in C */
@@ -260,12 +264,13 @@ void record_remote_ip(RequestDetails *rd, int sockfd) {
   char servAddr[NI_MAXHOST];
   char servBuf[NI_MAXSERV];
   struct sockaddr raddr;
-  socklen_t raddrlen;
+  socklen_t raddrlen = sizeof(raddr);
   int rval = 0;
 
   if (getsockname(sockfd, &raddr, &raddrlen) == 0) {
-    if (getnameinfo(&raddr, raddrlen, servAddr, sizeof(servAddr), servBuf,
-                    sizeof(servBuf), NI_NUMERICHOST | NI_NUMERICSERV) == 0) {
+    rval = getnameinfo(&raddr, raddrlen, servAddr, sizeof(servAddr), servBuf,
+                       sizeof(servBuf), NI_NUMERICHOST | NI_NUMERICSERV);
+    if (rval == 0) {
       rd->remoteIp = (char *)malloc(NI_MAXHOST);
       if (rd->remoteIp == NULL) {
         return;
@@ -276,6 +281,8 @@ void record_remote_ip(RequestDetails *rd, int sockfd) {
         /* error so we just truncate IP addr */
         rd->remoteIp[0] = '\0';
       }
+    } else {
+      log_debug(gai_strerror(rval));
     }
   }
 }
